@@ -21,6 +21,12 @@ constexpr int k_tc_tile = 16;
 
 constexpr int k_dm_nw = 8;
 constexpr int k_dm_nt = k_dm_nw * 32;
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
+// sm_75: 64 KB smem/SM holds one >=40 KB dense-M CTA; a 2-CTA register cap would only force spills.
+constexpr int k_dm_min_ctas = 1;
+#else
+constexpr int k_dm_min_ctas = 2;
+#endif
 constexpr int k_dm_tile = 16;
 constexpr int k_direct_short_cutoff = 256;
 
@@ -1093,7 +1099,7 @@ gqa_decode_tc_split_kernel(const uint16_t* __restrict__ q, const uint16_t* __res
 }
 
 template <class Tag>
-__global__ void __launch_bounds__(k_dm_nt, 2)
+__global__ void __launch_bounds__(k_dm_nt, k_dm_min_ctas)
 gqa_decode_tc_dense_m_kernel(const uint16_t* __restrict__ q, const uint16_t* __restrict__ gate,
                              int gate_head_stride, int gate_row_stride,
                              const void* __restrict__ k_cache, const void* __restrict__ v_cache,

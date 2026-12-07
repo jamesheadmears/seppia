@@ -75,6 +75,8 @@ cmake --build build -j
 
 # Turing sm_75 (experimental): cmake --preset sm75. kernels/common/mma.cuh lowers sm_80 MMA shapes to
 # sm_75 shapes, runs BF16 MMA as saturating F16, and replaces cp.async with synchronous copies.
+# Known sm_75 spill exceptions (pending Quadro nsys data): 4-28 B in prefill attention (prefill,
+# gqa_prefill, prefill_seal, prefill_lb) and 4-12 B in dense/mix and dense/router (ptxas sm_75 quirk).
 
 # Static performance lint (must exit 0 with 0 violations)
 python3 scripts/perf_lint.py --strict
