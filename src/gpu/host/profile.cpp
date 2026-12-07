@@ -20,6 +20,11 @@ constexpr std::size_t slide_bias_1024_bytes(const ModelConfig& model) noexcept {
            sizeof(uint16_t);
 }
 
+bool matches_quadro_rtx_5000(const Facts& f) noexcept {
+    return f.cc() == 75 && f.vram_bytes >= 14 * k_gib && f.vram_bytes <= 18 * k_gib &&
+           f.sms >= 44 && f.sms <= 52;
+}
+
 bool matches_rtx_3090(const Facts& f) noexcept {
     return f.cc() == 86 && f.vram_bytes >= 20 * k_gib && f.vram_bytes <= 28 * k_gib &&
            f.sms >= 78 && f.sms <= 86;
@@ -35,7 +40,12 @@ bool matches_rtx_5090(const Facts& f) noexcept {
            f.sms >= 160 && f.sms <= 180;
 }
 
+constexpr Support support_of(Preset preset) noexcept {
+    return preset == Preset::quadro_rtx_5000 ? Support::untested : Support::tested;
+}
+
 std::optional<Preset> detect_preset(const Facts& f) noexcept {
+    if (matches_quadro_rtx_5000(f)) return Preset::quadro_rtx_5000;
     if (matches_rtx_3090(f)) return Preset::rtx_3090;
     if (matches_rtx_4090(f)) return Preset::rtx_4090;
     if (matches_rtx_5090(f)) return Preset::rtx_5090;
@@ -95,6 +105,16 @@ Profile build_preset(const Facts& facts, Preset preset, Support support, const M
     p.precision.paths = default_paths(facts, model);
 
     switch (preset) {
+        case Preset::quadro_rtx_5000:
+            p.precision.dense = weights::DenseFormat::int8;
+            p.precision.kv = kv::Format::seal2;
+            p.ctx = CtxLimit{CtxMode::auto_fit, 131072};
+            p.prefill_chunk_tokens = 1024;
+            p.drafter = draft::Kind::dspark;
+            p.is_embed_host = true;
+            p.has_vision = false;
+            break;
+
         case Preset::rtx_3090:
             p.precision.dense = weights::DenseFormat::int8;
             p.precision.kv = kv::Format::k8v4;
@@ -220,7 +240,7 @@ Profile pick(const Facts& facts, Preset preset, const Overrides& overrides, cons
     Profile p{};
     if (preset == Preset::auto_pick) {
         if (const auto detected = detect_preset(facts)) {
-            p = build_preset(facts, *detected, Support::tested, model);
+            p = build_preset(facts, *detected, support_of(*detected), model);
         } else {
             p = build_preset(facts, Preset::auto_pick, Support::untested, model);
         }
@@ -228,7 +248,8 @@ Profile pick(const Facts& facts, Preset preset, const Overrides& overrides, cons
         p = build_preset(facts, Preset::none, Support::untested, model);
     } else {
         const auto detected = detect_preset(facts);
-        const Support sup = (detected && *detected == preset) ? Support::tested : Support::untested;
+        const Support sup =
+            (detected && *detected == preset) ? support_of(preset) : Support::untested;
         p = build_preset(facts, preset, sup, model);
     }
 

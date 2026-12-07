@@ -33,7 +33,7 @@ Bare-metal C++20 and CUDA LLM inference for Qwen4-35B-A3B and Inkling-2-Mini wit
 
 `seppia` is a single-binary C++20 and CUDA inference engine for [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) and [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini). It holds 1,048,576 native context tokens on one 24 GiB GPU with [SealKV](https://arxiv.org/abs/2612.02036) trellis-coded KV compression and streams Qwen4's 20.5B n-gram table from host RAM at `0.00 GiB` VRAM. Native [DFlash2](https://github.com/z-lab/dflash) and [DSpark](https://arxiv.org/abs/2607.05147) drafters accelerate decoding behind an OpenAI-compatible HTTP server and built-in chat UI.
 
-Native Linux and Windows builds target RTX 3090 `sm_86`, RTX 4090 `sm_89`, and Blackwell `sm_120a`. Sibling project: [sfumato-ai/tela](https://github.com/sfumato-ai/tela).
+Native Linux and Windows builds target RTX 3090 `sm_86`, RTX 4090 `sm_89`, and Blackwell `sm_120a`. Turing `sm_75` (Quadro RTX 5000) is experimental via the opt-in `sm75` preset. Sibling project: [sfumato-ai/tela](https://github.com/sfumato-ai/tela).
 
 <p align="center">
   <img alt="seppia streaming Qwen4-35B-A3B UD-IQ4_XS with 1M context, DFlash2, and live telemetry HUD in 1x real-time on one 24 GiB RTX 4090" src="docs/assets/seppia-demo-qwen4-1m-591tps.gif" width="100%">

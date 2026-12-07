@@ -31,6 +31,15 @@
       }
     },
     {
+      "name": "sm75",
+      "inherits": "dev",
+      "displayName": "Quadro RTX 5000 (sm_75)",
+      "binaryDir": "${sourceDir}/build/sm75",
+      "cacheVariables": {
+        "CMAKE_CUDA_ARCHITECTURES": "75"
+      }
+    },
+    {
       "name": "sm86",
       "inherits": "dev",
       "displayName": "RTX 3090 (sm_86)",
@@ -84,6 +93,10 @@
     {
       "name": "dev",
       "configurePreset": "dev"
+    },
+    {
+      "name": "sm75",
+      "configurePreset": "sm75"
     },
     {
       "name": "sm86",

@@ -8,6 +8,21 @@
 
 namespace {
 
+seppia::gpu::Facts make_quadro_rtx_5000() {
+    seppia::gpu::Facts f{};
+    f.cc_major = 7;
+    f.cc_minor = 5;
+    f.sms = 48;
+    f.l2_bytes = 4ULL << 20;
+    f.vram_bytes = 16ULL << 30;
+    f.smem_block_optin_bytes = 64 << 10;
+    f.cuda_runtime_version = 13050;
+    f.cuda_driver_version = 13050;
+    f.has_coop_launch = true;
+    f.has_graph_conditionals = true;
+    return f;
+}
+
 seppia::gpu::Facts make_3090() {
     seppia::gpu::Facts f{};
     f.cc_major = 8;
@@ -76,6 +91,25 @@ int main() {
     const Facts f4090 = make_4090();
     const Facts f5090 = make_5090(true);
     const Facts f5090_no120a = make_5090(false);
+
+    {
+        const Facts f = make_quadro_rtx_5000();
+        const Profile p = pick(f, Preset::auto_pick);
+        SEPPIA_TEST_CHECK(p.support == Support::untested);
+        SEPPIA_TEST_CHECK(p.precision.dense == weights::DenseFormat::int8);
+        SEPPIA_TEST_CHECK(p.precision.kv == kv::Format::seal2);
+        SEPPIA_TEST_CHECK(p.ctx == (CtxLimit{CtxMode::auto_fit, 131072}));
+        SEPPIA_TEST_CHECK(p.prefill_chunk_tokens == 1024);
+        SEPPIA_TEST_CHECK(p.drafter == draft::Kind::dspark);
+        SEPPIA_TEST_CHECK(p.is_embed_host);
+        SEPPIA_TEST_CHECK(!p.has_vision);
+        SEPPIA_TEST_CHECK(p.precision.paths.l2_hints == L2HintMode::off);
+        SEPPIA_TEST_CHECK(p.precision.paths.sliding_prefill == SlidingPrefillPath::whole_chunk);
+        SEPPIA_TEST_CHECK(is_supported(p.precision.paths, f));
+        SEPPIA_TEST_CHECK(!is_supported(kv::Format::fp8, f));
+        SEPPIA_TEST_CHECK(pick(f, Preset::quadro_rtx_5000).precision == p.precision);
+        SEPPIA_TEST_CHECK(pick(f3090, Preset::quadro_rtx_5000).support == Support::untested);
+    }
 
     SEPPIA_TEST_CHECK(is_supported(kv::Format::fp8, f3090));
     SEPPIA_TEST_CHECK(is_supported(weights::DenseFormat::fp8, f3090));

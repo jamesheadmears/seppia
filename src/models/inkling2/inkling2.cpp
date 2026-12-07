@@ -151,7 +151,7 @@ Inkling2Runtime::Inkling2Runtime(const RuntimeConfig& cfg, edit::Plan edit_plan)
     auto& ps = perf::state();
     ps.decode_graph.hit(cfg_.use_cuda_graphs, "disabled by config", false);
     ps.l2_hints.hit(paths.l2_hints == gpu::L2HintMode::evict_first,
-                    cfg_.facts.has_l2_evict_first ? "disabled by profile" : "requires sm_89+",
+                    cfg_.facts.has_l2_evict_first ? "disabled by profile" : "requires sm_80+",
                     false);
     ps.prefill_gemm_pin.hit(paths.prefill_gemm == gpu::PrefillGemmPath::pinned_algo,
                             "heuristic cuBLASLt", false);

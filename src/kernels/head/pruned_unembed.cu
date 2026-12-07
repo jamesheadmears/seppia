@@ -90,10 +90,22 @@ ScratchView bind_scratch(const Workspace& ws, int max_m, int rows) {
 // d[0..3] = 2x2 s32 popc(a^b) per lane (rows g, g+8; cols 2*t, 2*t+1); a=4x32b, b=2x32b.
 __device__ __forceinline__ void mma_m16n8k256_b1_xor(int32_t (&d)[4], const uint32_t (&a)[4],
                                                      uint32_t b0, uint32_t b1) {
+#if __CUDA_ARCH__ >= 800
     asm volatile("mma.sync.aligned.m16n8k256.row.col.s32.b1.b1.s32.xor.popc "
                  "{%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
                  : "+r"(d[0]), "+r"(d[1]), "+r"(d[2]), "+r"(d[3])
                  : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+#else
+    // sm_75: 4x m8n8k128 over (rows g | g+8) x (k[0,128) | k[128,256)); fragment layouts coincide.
+    asm volatile("{\n"
+                 "mma.sync.aligned.m8n8k128.row.col.s32.b1.b1.s32.xor.popc {%0,%1}, {%4}, {%8}, {%0,%1};\n"
+                 "mma.sync.aligned.m8n8k128.row.col.s32.b1.b1.s32.xor.popc {%0,%1}, {%6}, {%9}, {%0,%1};\n"
+                 "mma.sync.aligned.m8n8k128.row.col.s32.b1.b1.s32.xor.popc {%2,%3}, {%5}, {%8}, {%2,%3};\n"
+                 "mma.sync.aligned.m8n8k128.row.col.s32.b1.b1.s32.xor.popc {%2,%3}, {%7}, {%9}, {%2,%3};\n"
+                 "}"
+                 : "+r"(d[0]), "+r"(d[1]), "+r"(d[2]), "+r"(d[3])
+                 : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b0), "r"(b1));
+#endif
 }
 
 __device__ __forceinline__ uint2 ld_u2_stream(const uint2* ptr, uint64_t pol) {

@@ -73,6 +73,9 @@ run_block(ctx, live_blk, h);
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES="86;89" -DSEPPIA_WARNINGS_AS_ERRORS=ON
 cmake --build build -j
 
+# Turing sm_75 (experimental): cmake --preset sm75. kernels/common/mma.cuh lowers sm_80 MMA shapes to
+# sm_75 shapes, runs BF16 MMA as saturating F16, and replaces cp.async with synchronous copies.
+
 # Static performance lint (must exit 0 with 0 violations)
 python3 scripts/perf_lint.py --strict
 

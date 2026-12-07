@@ -15,6 +15,19 @@ __device__ __forceinline__ float to_f32(float v) { return v; }
 __device__ __forceinline__ float to_f32(__nv_bfloat16 v) { return __bfloat162float(v); }
 __device__ __forceinline__ float to_f32(__half v) { return __half2float(v); }
 
+// sm_75 lacks BF16 FMA: F32 FMA of BF16 operands, then round-to-nearest to BF16.
+__device__ __forceinline__ __nv_bfloat162 bf16x2_fma(__nv_bfloat162 a, __nv_bfloat162 b,
+                                                     __nv_bfloat162 c) {
+#if __CUDA_ARCH__ >= 800
+    return __hfma2(a, b, c);
+#else
+    const float2 fa = __bfloat1622float2(a);
+    const float2 fb = __bfloat1622float2(b);
+    const float2 fc = __bfloat1622float2(c);
+    return __floats2bfloat162_rn(fmaf(fa.x, fb.x, fc.x), fmaf(fa.y, fb.y, fc.y));
+#endif
+}
+
 __device__ __forceinline__ float bf16_lo_to_f32(uint32_t u) {
     return __uint_as_float(u << 16);
 }
@@ -112,11 +125,19 @@ __device__ __forceinline__ uint32_t f32x4_to_i8x4(float a, float b, float c, flo
 
 // Sign-magnitude INT8 bytes masked into BF16 subnormals (|q|*2^-133); FMA by 2^127 (+ -0.0) yields exact q*2^-6.
 __device__ __forceinline__ uint32_t i8_sm_lo_to_bf16x2(uint32_t word) {
+#if __CUDA_ARCH__ >= 800
     uint32_t r;
     asm("fma.rn.bf16x2 %0, %1, %2, %3;"
         : "=r"(r)
         : "r"(word & 0x807F807Fu), "r"(0x7F007F00u), "r"(0x80008000u));
     return r;
+#else
+    const float lo = static_cast<float>(word & 0x7Fu) * (1.0f / k_int8_sm_unit);
+    const float hi = static_cast<float>((word >> 16) & 0x7Fu) * (1.0f / k_int8_sm_unit);
+    const __nv_bfloat162 b =
+        __floats2bfloat162_rn((word & 0x8000u) ? -lo : lo, (word & 0x80000000u) ? -hi : hi);
+    return *reinterpret_cast<const uint32_t*>(&b);
+#endif
 }
 
 __device__ __forceinline__ uint32_t i8_sm_hi_to_bf16x2(uint32_t word) {

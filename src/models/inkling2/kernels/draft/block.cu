@@ -398,10 +398,17 @@ __global__ void clear_tok_rows_kernel(const int32_t* __restrict__ ids, int count
 
 // 4-bit offset-binary nibbles masked into BF16 [128..143]; adding -136 yields exact [-8..+7] BF16x2.
 __device__ __forceinline__ uint32_t i4_pair_to_bf16x2(uint32_t word, int shift) {
+#if __CUDA_ARCH__ >= 800
     const uint32_t u = lop3_and_or(word >> shift, 0x000F000Fu, 0x43004300u);
     uint32_t r;
     asm("fma.rn.bf16x2 %0, %1, %2, %3;" : "=r"(r) : "r"(u), "r"(0x3F803F80u), "r"(0xC308C308u));
     return r;
+#else
+    const uint32_t n = (word >> shift) & 0x000F000Fu;
+    const __nv_bfloat162 b = __floats2bfloat162_rn(static_cast<float>(static_cast<int>(n & 0xFu) - 8),
+                                                   static_cast<float>(static_cast<int>(n >> 16) - 8));
+    return *reinterpret_cast<const uint32_t*>(&b);
+#endif
 }
 
 __device__ __forceinline__ void mma_i4_group64(float (&c)[4], uint32_t ax, uint32_t ay,
