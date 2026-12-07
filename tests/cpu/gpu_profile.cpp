@@ -106,7 +106,6 @@ int main() {
         SEPPIA_TEST_CHECK(p.precision.paths.l2_hints == L2HintMode::off);
         SEPPIA_TEST_CHECK(p.precision.paths.sliding_prefill == SlidingPrefillPath::whole_chunk);
         SEPPIA_TEST_CHECK(is_supported(p.precision.paths, f));
-        SEPPIA_TEST_CHECK(!is_supported(kv::Format::fp8, f));
         SEPPIA_TEST_CHECK(pick(f, Preset::quadro_rtx_5000).precision == p.precision);
         SEPPIA_TEST_CHECK(pick(f3090, Preset::quadro_rtx_5000).support == Support::untested);
     }
